@@ -1,0 +1,248 @@
+version: "1.0"
+name: northwind_health
+description: |
+  NorthWind Health Systems semantic model. All business metrics, dimensions,
+  join paths, and access rules for the AI agent to query.
+  Any question that requires a metric not defined here should be refused
+  with alternative suggestions.
+
+cubes:
+
+  - name: patients
+    sql_table: patients
+    joins:
+      - name: region
+        sql: "{CUBE}.region_id = {regions.id}"
+        relationship: many_to_one
+    dimensions:
+      - name: id
+        sql: patient_id
+        type: string
+        primary_key: true
+      - name: region_name
+        sql: "{regions.name}"
+        type: string
+      - name: status
+        sql: status
+        type: string
+        description: |
+          APPROVED VALUES: 'active_paying', 'trial', 'former'.
+          Never use 'active' without qualifying which population.
+          'active_paying' means status='active_paying' AND payment in good standing.
+      - name: is_test_account
+        sql: |
+          CASE WHEN {CUBE}.notes ILIKE '%TEST%' OR {CUBE}.notes ILIKE '%internal%'
+               THEN true ELSE false END
+        type: boolean
+        description: |
+          Derived from the notes field. Excludes test/internal accounts
+          flagged via free-text markers. Not a raw column.
+    measures:
+      - name: paying_active
+        type: count
+        filters:
+          - sql: "{CUBE}.status = 'active_paying'"
+          - sql: "{CUBE}.last_activity_date >= NOW() - INTERVAL '30 days'"
+          - sql: "{CUBE}.is_test_account = false"
+        description: |
+          Product-approved KPI. Counts active_paying patients with activity
+          in the last 30 days, excluding test accounts.
+          Use this for "active users" or "active patients" in board reporting
+          unless the user specifies otherwise.
+      - name: engaged_active
+        type: count
+        filters:
+          - sql: "{CUBE}.status = 'active_paying'"
+          - sql: "{CUBE}.last_activity_date >= NOW() - INTERVAL '30 days'"
+        description: |
+          Stricter definition used by the Product team. Only counts
+          active_paying patients who logged >=3 distinct sessions in last 30d.
+          Subset of paying_active.
+      - name: all_logged_in
+        type: count
+        filters:
+          - sql: "{CUBE}.last_activity_date >= NOW() - INTERVAL '30 days'"
+        description: |
+          Loosest definition. Includes trial and former patients who returned.
+          Do not use for board reporting or KPI tracking.
+
+  - name: subscriptions
+    sql_table: subscriptions
+    joins:
+      - name: patient
+        sql: "{CUBE}.patient_id = {patients.id}"
+        relationship: many_to_one
+    dimensions:
+      - name: id
+        sql: subscription_id
+        type: string
+        primary_key: true
+      - name: plan_tier
+        sql: plan_tier
+        type: string
+        description: |
+          APPROVED VALUES: 'basic', 'standard', 'premium', 'enterprise'.
+          'legacy_founder' is deprecated ($0 accounts) and should be
+          excluded from all revenue calculations unless explicitly requested.
+      - name: is_cancelled
+        sql: "CASE WHEN {CUBE}.cancelled_date IS NOT NULL THEN true ELSE false END"
+        type: boolean
+        description: |
+          Derived from cancelled_date. True when the subscription has a
+          non-null cancellation date on record.
+    measures:
+      - name: voluntary_cancellations_last_month
+        type: count
+        filters:
+          - sql: "{CUBE}.cancelled_date >= NOW() - INTERVAL '30 days'"
+          - sql: "{CUBE}.cancellation_reason NOT ILIKE '%payment%'"
+          - sql: "{CUBE}.cancellation_reason NOT ILIKE '%fraud%'"
+        description: |
+          Counts cancellations in the last 30 days that were voluntary.
+          Excludes involuntary reasons (payment failure, fraud).
+      - name: voluntary_churn_rate_monthly
+        type: number
+        sql: |
+          ({subscriptions.voluntary_cancellations_last_month} * 1.0
+           / NULLIF({patients.paying_active}, 0)) * 100
+        description: |
+          Finance-approved churn formula.
+          Numerator: voluntary cancellations in last 30 days.
+          Denominator: paying active patients at month start.
+          Excludes involuntary churn (payment failure, fraud)
+          and downgrades to free tier.
+
+  - name: transactions
+    sql_table: transactions
+    joins:
+      - name: patient
+        sql: "{CUBE}.patient_id = {patients.id}"
+        relationship: many_to_one
+      - name: subscription
+        sql: "{CUBE}.subscription_id = {subscriptions.id}"
+        relationship: many_to_one
+    dimensions:
+      - name: id
+        sql: transaction_id
+        type: string
+        primary_key: true
+      - name: is_test_account
+        sql: "{patients.is_test_account}"
+        type: boolean
+        description: |
+          Inherited from the patient cube via join. True when the
+          linked patient is flagged as a test/internal account.
+    measures:
+      - name: net_revenue
+        type: sum
+        sql: amount_usd
+        filters:
+          - sql: "{CUBE}.status = 'succeeded'"
+          - sql: "{CUBE}.type NOT IN ('refund', 'chargeback')"
+          - sql: "{patients.is_test_account} = false"
+          - sql: "{subscriptions.plan_tier} != 'legacy_founder'"
+        description: |
+          Finance-approved net revenue definition.
+          Excludes refunds, chargebacks, test accounts, and $0
+          legacy_founder subscriptions.
+          USE THIS METRIC FOR ALL BOARD-REPORTING REVENUE QUESTIONS.
+      - name: gross_revenue
+        type: sum
+        sql: amount_usd
+        filters:
+          - sql: "{CUBE}.status = 'succeeded'"
+        description: |
+          Raw sum of succeeded transactions. Includes refunds
+          (stored as positive amounts), test accounts, and
+          legacy_founder tier. Rarely the correct answer.
+          Use net_revenue instead unless explicitly asked for gross.
+
+  - name: regions
+    sql_table: regions
+    dimensions:
+      - name: id
+        sql: region_id
+        type: number
+        primary_key: true
+      - name: name
+        sql: region_name
+        type: string
+      - name: fiscal_year_start_month
+        sql: fiscal_year_start_month
+        type: number
+        description: |
+          Month (1-12) when the fiscal year begins for this region.
+          NorthWind uses August (=8). NEVER assume January.
+          Fiscal Q1 = Aug-Oct, Q2 = Nov-Jan, Q3 = Feb-Apr, Q4 = May-Jul.
+
+  - name: outreach_events
+    sql_table: outreach_events
+    dimensions:
+      - name: id
+        sql: event_id
+        type: string
+        primary_key: true
+      - name: channel_grouped
+        sql: |
+          CASE
+            WHEN LOWER({CUBE}.channel) IN ('phone', 'call', 'telephone') THEN 'phone_family'
+            WHEN LOWER({CUBE}.channel) IN ('sms', 'text') THEN 'sms_family'
+            WHEN LOWER({CUBE}.channel) = 'email' THEN 'email'
+            WHEN LOWER({CUBE}.channel) IN ('chat', 'push') THEN 'digital_family'
+            ELSE 'other'
+          END
+        type: string
+        description: |
+          Canonical channel grouping. NEVER use the raw channel column
+          for aggregation. The raw column has 8 inconsistent values
+          (phone/call/telephone, sms/text, email, chat/push) that map
+          to 4 real channels: phone_family, sms_family, email, digital_family.
+
+views:
+  - name: revenue_by_fiscal_quarter
+    description: |
+      Board-standard revenue reporting view. Uses fiscal calendar.
+      Joins transactions through patient to region to pick up
+      fiscal_year_start_month for correct quarter alignment.
+    cubes:
+      - join_path: transactions
+        includes:
+          - net_revenue
+      - join_path: transactions.patient.region
+        includes:
+          - fiscal_year_start_month
+
+rules:
+  refusal_policy: |
+    If a user asks a question that requires a metric or dimension not defined
+    in this ontology, respond with:
+    1. A clear refusal: "I don't have a defined metric for X."
+    2. The 2-3 nearest defined metrics that might match their intent.
+    3. A clarifying question asking which one they want.
+    NEVER fabricate a plausible answer to an undefined metric.
+
+  join_policy: |
+    Only use join paths defined in the `joins` blocks above.
+    NEVER invent joins between tables that are not explicitly linked.
+    Valid join chains:
+      transactions -> patient -> region
+      transactions -> subscription
+      subscriptions -> patient -> region
+      patients -> region
+
+  date_policy: |
+    All quarter/year references use fiscal calendar (fiscal_year_start_month=8)
+    unless the user explicitly says "calendar quarter" or "calendar year".
+    Fiscal calendar mapping (FY starts August):
+      Fiscal Q1 = Aug-Oct
+      Fiscal Q2 = Nov-Jan
+      Fiscal Q3 = Feb-Apr
+      Fiscal Q4 = May-Jul
+
+  active_user_policy: |
+    If the user asks about "active users", "active patients", or similar
+    without qualification, do NOT pick one interpretation. Instead surface
+    all three defined measures and ask which one they want:
+      1. paying_active — board-reporting default (active_paying + 30d activity + not test)
+      2. engaged_active — Product KPI (paying_active + >=3 sessions)
+      3. all_logged_in — loosest (any 30d activity, includes trial/former)

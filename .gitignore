@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Next.js build
+.next/
+out/
+dist/
+
+# Environment
+.env
+.env.local
+.env*.local
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Python
+__pycache__/
+*.pyc
+
+# Generated data
+scripts/output/
+*.csv
+
+# OS
+.DS_Store
+*.pem
+
+# Claude Code
+.claude/
+
+# Docs, references, build spec
+docs/
+GROUNDTRUTH_BUILD_SPEC.md
+
+# Deploy
+.vercel
