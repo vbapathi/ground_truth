@@ -58,8 +58,8 @@ export function DemoStepper({
                 <IconShieldCheck size={16} className="text-grounded-strong" aria-hidden="true" />
               ) : null}
             </div>
-            <h3 className="text-base font-semibold text-text-primary">{step.label}</h3>
-            <p className="mt-1 text-sm leading-relaxed text-text-secondary">{step.lesson}</p>
+            <h3 className="text-sm font-semibold text-text-primary leading-snug">&ldquo;{step.label}&rdquo;</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-text-muted">{step.lesson}</p>
           </button>
         );
       })}

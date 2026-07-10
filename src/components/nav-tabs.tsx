@@ -1,44 +1,58 @@
 "use client";
 
-import Link from "next/link";
 import { IconSun, IconMoon } from "@tabler/icons-react";
 import clsx from "clsx";
 import { useTheme } from "@/components/theme-provider";
 
+export type TabId = "problem" | "demo" | "how-it-works" | "build-guide" | "sources";
+
 interface NavTab {
+  id: TabId;
   label: string;
-  href: string;
 }
 
 const TABS: NavTab[] = [
-  { label: "Live Demo", href: "#live-demo" },
-  { label: "Explorer", href: "#explorer" },
-  { label: "How It Works", href: "#how-it-works" },
-  { label: "Sources", href: "#sources" },
+  { id: "problem", label: "The Problem" },
+  { id: "demo", label: "Live Demo" },
+  { id: "how-it-works", label: "How It Works" },
+  { id: "build-guide", label: "Build Guide" },
+  { id: "sources", label: "Sources" },
 ];
 
-export function NavTabs() {
+interface NavTabsProps {
+  activeTab: TabId;
+  onTabChange: (tab: TabId) => void;
+}
+
+export function NavTabs({ activeTab, onTabChange }: NavTabsProps) {
   const { theme, toggle } = useTheme();
 
   return (
     <header className="sticky top-0 z-50 border-b border-surface-border bg-surface/90 backdrop-blur-xl shadow-sm">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
-        <Link href="/" className="text-h2 font-medium text-text-primary">
+        <button
+          type="button"
+          onClick={() => onTabChange("problem")}
+          className="text-h2 font-medium text-text-primary"
+        >
           Groundtruth
-        </Link>
+        </button>
 
         <div className="flex items-center gap-1">
           {TABS.map((tab) => (
-            <a
-              key={tab.href}
-              href={tab.href}
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onTabChange(tab.id)}
               className={clsx(
                 "rounded-pill px-4 py-1.5 text-body transition-colors duration-200",
-                "text-text-muted hover:text-text-secondary hover:bg-elevated/50"
+                activeTab === tab.id
+                  ? "bg-grounded-accent/10 text-grounded-accent font-semibold"
+                  : "text-text-muted hover:text-text-secondary hover:bg-elevated/50"
               )}
             >
               {tab.label}
-            </a>
+            </button>
           ))}
 
           <button

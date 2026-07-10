@@ -104,19 +104,18 @@ TABLES_IN_ORDER = [
 
 
 def load_csv(cursor, table_name: str, csv_path: str) -> int:
+    # COPY FROM STDIN is the fastest way to bulk-load into Postgres —
+    # a single streamed statement vs. one round-trip per row.
     with open(csv_path, "r") as f:
-        reader = csv.reader(f)
-        headers = next(reader)
-        cols = ", ".join(headers)
-        placeholders = ", ".join(["%s"] * len(headers))
-        insert_sql = f"INSERT INTO {table_name} ({cols}) VALUES ({placeholders})"
+        copy_sql = (
+            f"COPY {table_name} FROM STDIN WITH ("
+            "FORMAT CSV, HEADER TRUE, NULL '')"
+        )
+        cursor.copy_expert(copy_sql, f)
 
-        rows = list(reader)
-        for row in rows:
-            cleaned = [None if v == "" else v for v in row]
-            cursor.execute(insert_sql, cleaned)
-
-    return len(rows)
+    with open(csv_path, "r") as f:
+        row_count = sum(1 for _ in f) - 1
+    return row_count
 
 
 def main():
@@ -125,32 +124,34 @@ def main():
     parser.add_argument("--csv-dir", default="scripts/output")
     args = parser.parse_args()
 
+    print("Connecting...", flush=True)
     conn = psycopg2.connect(args.database_url)
     conn.autocommit = False
     cur = conn.cursor()
 
-    print("Creating schema...")
+    print("Creating schema...", flush=True)
     cur.execute(SCHEMA_SQL)
     conn.commit()
 
     for table in TABLES_IN_ORDER:
         csv_path = os.path.join(args.csv_dir, f"{table}.csv")
         if not os.path.exists(csv_path):
-            print(f"  SKIP {table} — {csv_path} not found")
+            print(f"  SKIP {table} — {csv_path} not found", flush=True)
             continue
+        print(f"  loading {table}...", flush=True)
         count = load_csv(cur, table, csv_path)
         conn.commit()
-        print(f"  {table}: {count:,} rows loaded")
+        print(f"  {table}: {count:,} rows loaded", flush=True)
 
-    print("\nVerifying counts...")
+    print("\nVerifying counts...", flush=True)
     for table in TABLES_IN_ORDER:
         cur.execute(f"SELECT COUNT(*) FROM {table}")
         count = cur.fetchone()[0]
-        print(f"  {table}: {count:,}")
+        print(f"  {table}: {count:,}", flush=True)
 
     cur.close()
     conn.close()
-    print("\nDone.")
+    print("\nDone.", flush=True)
 
 
 if __name__ == "__main__":

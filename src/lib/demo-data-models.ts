@@ -36,9 +36,9 @@ export const DEMO_METADATA: Record<PresetQuestion["id"], DemoMetadata> = {
     step: {
       id: "q1_revenue",
       number: 1,
-      label: "Fiscal calendar",
+      label: "What's our revenue this quarter?",
       question: "What's our revenue this quarter?",
-      lesson: "Revenue depends on business time, not default calendar time.",
+      lesson: "The AI must know fiscal calendar and net vs gross definitions.",
       theme: "standard",
     },
     impact: {
@@ -63,9 +63,9 @@ export const DEMO_METADATA: Record<PresetQuestion["id"], DemoMetadata> = {
     step: {
       id: "q2_active_patients",
       number: 2,
-      label: "Active definition",
+      label: "How many active patients do we have?",
       question: "How many active patients do we have?",
-      lesson: "Common business terms often have multiple approved meanings.",
+      lesson: "'Active' has three definitions. The AI must surface the ambiguity.",
       theme: "standard",
     },
     impact: {
@@ -90,9 +90,9 @@ export const DEMO_METADATA: Record<PresetQuestion["id"], DemoMetadata> = {
     step: {
       id: "q3_quarter_comparison",
       number: 3,
-      label: "Period comparison",
+      label: "Compare Q1 to Q2 performance",
       question: "Compare Q1 to Q2 performance",
-      lesson: "Q1 and Q2 must match enterprise reporting calendars.",
+      lesson: "Q1 and Q2 mean fiscal quarters, not calendar. The AI must know.",
       theme: "standard",
     },
     impact: {
@@ -117,9 +117,9 @@ export const DEMO_METADATA: Record<PresetQuestion["id"], DemoMetadata> = {
     step: {
       id: "q4_churn_by_region",
       number: 4,
-      label: "Churn logic",
+      label: "Which region has highest churn?",
       question: "Which region has the highest churn among our high-value patients?",
-      lesson: "Join paths and formulas must be governed.",
+      lesson: "Churn logic, join paths, and plan filters must be governed.",
       theme: "warning",
     },
     impact: {
@@ -144,9 +144,9 @@ export const DEMO_METADATA: Record<PresetQuestion["id"], DemoMetadata> = {
     step: {
       id: "q5_cancelled_revenue",
       number: 5,
-      label: "Correct refusal",
+      label: "Show me revenue from cancelled accounts",
       question: "Show me revenue from cancelled accounts",
-      lesson: "The safest AI sometimes refuses to invent a metric.",
+      lesson: "This metric doesn't exist. The best AI refuses and offers alternatives.",
       theme: "finale",
     },
     impact: {

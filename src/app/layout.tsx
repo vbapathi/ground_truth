@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { NavTabs } from "@/components/nav-tabs";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
@@ -39,8 +38,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-canvas text-text-primary antialiased">
         <ThemeProvider>
-          <NavTabs />
-          <div className="pt-14">{children}</div>
+          {children}
         </ThemeProvider>
       </body>
     </html>
