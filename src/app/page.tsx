@@ -249,7 +249,7 @@ export default function Home() {
                   className="mt-6 text-center"
                 >
                   <p className="inline-block rounded-pill border border-surface-border bg-elevated px-5 py-2 text-body text-text-primary font-medium">
-                    {isExplorerQuestion ? "Custom question" : "Guided step"}: &ldquo;{activeQuestion}&rdquo;
+                    {isExplorerQuestion ? "Explorer question" : "Guided step"}: &ldquo;{activeQuestion}&rdquo;
                   </p>
                 </motion.div>
               )}

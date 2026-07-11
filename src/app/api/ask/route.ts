@@ -1,11 +1,18 @@
 import { NextRequest } from "next/server";
 import { askAgent, askAgentHardcoded } from "@/lib/claude";
 import { PRESET_QUESTIONS } from "@/lib/preset-questions";
+import { SUGGESTED_QUESTIONS } from "@/lib/suggested-questions";
 import { presetCache } from "@/lib/cache";
 import type { AgentMode, StreamChunk, CachedAgentResponse } from "@/lib/types";
 
 const VALID_MODES: AgentMode[] = ["naive", "grounded"];
 const MAX_QUESTION_LENGTH = 500;
+
+const ALLOWED_QUESTIONS = new Set([
+  ...PRESET_QUESTIONS.map((pq) => pq.question.toLowerCase()),
+  ...PRESET_QUESTIONS.map((pq) => pq.label.toLowerCase()),
+  ...SUGGESTED_QUESTIONS.map((q) => q.toLowerCase()),
+]);
 
 /**
  * POST /api/ask
@@ -49,6 +56,13 @@ export async function POST(req: NextRequest): Promise<Response> {
     return Response.json(
       { error: `Question exceeds ${MAX_QUESTION_LENGTH} characters` },
       { status: 400 }
+    );
+  }
+
+  if (!ALLOWED_QUESTIONS.has(trimmedQuestion.toLowerCase())) {
+    return Response.json(
+      { error: "Only pre-selected questions are allowed in this demo." },
+      { status: 403 }
     );
   }
 

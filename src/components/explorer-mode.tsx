@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { IconSparkles, IconBulb } from "@tabler/icons-react";
 import clsx from "clsx";
-import { QuestionInput } from "@/components/question-input";
+import { SUGGESTED_QUESTIONS } from "@/lib/suggested-questions";
 
 const BUSINESS_CONTEXT = {
   company: "NorthWind Health Systems",
@@ -34,16 +34,6 @@ const ONTOLOGY_SCOPE = [
   },
 ];
 
-const SUGGESTED_QUESTIONS = [
-  "What is our gross revenue this quarter?",
-  "How many patients enrolled last month?",
-  "What is the average subscription price by plan tier?",
-  "Show me outreach event outcomes by channel",
-  "What is the churn rate for basic plan patients?",
-  "Which provider specialty has the most patients?",
-  "Compare premium vs enterprise plan revenue",
-  "How many patients are in each region?",
-];
 
 /* ─── Domain Model ─── */
 
@@ -193,10 +183,9 @@ export function ExplorerMode({ onAsk, isStreaming }: ExplorerModeProps) {
         <div className="flex items-start gap-3 mb-5">
           <IconSparkles size={24} className="mt-0.5 shrink-0 text-grounded-accent" />
           <div>
-            <h2 className="text-h2 text-text-primary">Try your own questions</h2>
+            <h2 className="text-h2 text-text-primary">Try more questions</h2>
             <p className="mt-1 text-body text-text-secondary">
-              The guided demo covers five failure modes. Now ask anything about NorthWind&rsquo;s data.
-              Both agents answer live using Claude Sonnet 4.6.
+              The guided demo covers five failure modes. Pick a question below to see how both agents handle it live.
             </p>
           </div>
         </div>
@@ -227,10 +216,6 @@ export function ExplorerMode({ onAsk, isStreaming }: ExplorerModeProps) {
           </div>
         </div>
 
-        {/* Free text input */}
-        <div className="border-t border-surface-border pt-4">
-          <QuestionInput onSubmit={onAsk} disabled={isStreaming} />
-        </div>
       </div>
     </section>
   );
